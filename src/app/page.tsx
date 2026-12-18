@@ -1,39 +1,47 @@
-import { getCatalog } from '@/lib/catalog'
-import { getAllBrands } from '@/lib/brands'
-import { GroupsPage } from '@/components/catalog/GroupsPage'
-import { faqSchema, jsonLdScriptProps } from '@/lib/schema'
-import { HOME_FAQS } from '@/lib/faq'
+import Hero from '@/components/Hero'
+import Shop from '@/components/Shop'
+import Route from '@/components/Route'
+import LeadForm from '@/components/LeadForm'
 
-// См. комментарий в src/lib/catalog.ts — каталог читается с диска в рантайме,
-// эта настройка даёт главной странице подхватывать изменения раз в 10 минут
-// без пересборки и рестарта сайта.
-export const revalidate = 600
+const FAQ: [string, string][] = [
+  ['Как вы доставляете?', 'СДЭК, пункты выдачи Ozon и Яндекса. По Гжели и ближайшим городам можно курьером. Стоимость видна при оформлении заказа.'],
+  ['Что, если фарфор разобьётся в дороге?', 'Каждое изделие упаковано отдельно. Если оно пришло повреждённым, пришлите фото: заменим или вернём деньги.'],
+  ['Это настоящая гжель?', 'Мы продаём изделия местных производителей Гжели. Название мастерской указано в карточке товара.'],
+  ['Как оплатить?', 'Способы оплаты уточним при подтверждении заказа менеджером.'],
+]
 
 export default function Home() {
-  const catalog = getCatalog()
-  // Передаём в клиентский компонент только то, что реально используется на
-  // главной странице (названия групп + счётчик категорий, общее число
-  // товаров) — а НЕ весь каталог со всеми ~1900 товарами и их описаниями.
-  // Раньше сюда передавался catalog целиком, из-за чего Next.js сериализовал
-  // весь JSON каталога (500K+ строк) в HTML главной страницы для гидратации.
-  const groups = Object.fromEntries(
-    Object.entries(catalog.groups).map(([slug, g]) => [
-      slug,
-      { name: g.name, categoriesCount: g.categories.length },
-    ])
-  )
-  // Топ-16 брендов по числу товаров, только с логотипом — для бегущей строки
-  // на главной. getAllBrands() уже отсортирован по убыванию count.
-  const topBrands = getAllBrands(catalog)
-    .filter(b => b.logoUrl)
-    .slice(0, 16)
-    .map(b => ({ slug: b.slug, name: b.name, logoUrl: b.logoUrl! }))
   return (
-    <>
-      {/* FAQPage разметка — вопросы дословно совпадают с тем, что рендерит
-          HomeFAQ (src/lib/faq.ts — общий источник), как требуют Google/Яндекс */}
-      <script {...jsonLdScriptProps(faqSchema(HOME_FAQS))} />
-      <GroupsPage groups={groups} totalProducts={catalog.meta?.total_products ?? 0} topBrands={topBrands} />
-    </>
+    <main>
+      <Hero />
+      <div className="trust">
+        <div><strong>Доставка по России</strong>СДЭК, Ozon, Яндекс, курьер по Гжели</div>
+        <div><strong>Упаковка от боя</strong>Замена или возврат, если пришло повреждённым</div>
+        <div><strong>Местные мастера</strong>Фарфор производителей Гжели</div>
+      </div>
+      <Shop />
+      <Route />
+      <section className="how" id="how">
+        <h2>Как заказать</h2>
+        <div className="steps">
+          <div><h3>Выберите изделия</h3><p>Добавьте нужное в корзину. Если сомневаетесь, напишите нам: подскажем по размеру и росписи.</p></div>
+          <div><h3>Подтвердим заказ</h3><p>Менеджер свяжется с вами, уточнит доставку и оплату, расскажет о сроках.</p></div>
+          <div><h3>Получите упакованным</h3><p>Отправляем СДЭК, в пункты Ozon и Яндекса или курьером по Гжели.</p></div>
+        </div>
+      </section>
+      <section className="lead-sec" id="gift">
+        <div><h2>Нужен подарок или заказ для компании?</h2><p>Подберём набор под повод и бюджет: подарки партнёрам, сотрудникам, на свадьбу или юбилей. Оставьте телефон, мы перезвоним.</p></div>
+        <div><LeadForm /></div>
+      </section>
+      <section className="faq" id="faq">
+        <h2>Частые вопросы</h2>
+        <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </section>
+      <footer>
+        <a className="brand" href="#">Art City Gzhel</a>
+        <span>Телефон и почта: добавим</span>
+        <span>Доставка и оплата · Политика конфиденциальности</span>
+      </footer>
+    </main>
   )
 }
